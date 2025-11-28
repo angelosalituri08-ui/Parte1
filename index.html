@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calendario</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+      background-size: 400% 400%;
+      background-attachment: fixed;
+      min-height: 100vh;
+      padding: 20px;
+      animation: gradientShift 15s ease infinite;
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      z-index: 10001;
+      animation: slideInRight 0.3s ease, slideOutRight 0.3s ease 2.7s forwards;
+      max-width: 300px;
+    }
+
+    .notification.success {
+      border-left: 4px solid #27ae60;
+    }
+
+    .notification.success::before {
+      content: '✓';
+      color: #27ae60;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    .notification.error {
+      border-left: 4px solid #e74c3c;
+    }
+
+    .notification.error::before {
+      content: '✕';
+      color: #e74c3c;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    .notification.info {
+      border-left: 4px solid #2b66c4;
+    }
+
+    .notification.info::before {
+      content: 'ℹ';
+      color: #2b66c4;
+      font-weight: bold;
+      margin-right: 10px;
+    }
+
+    @keyframes slideInRight {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideOutRight {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+    }
+
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 40px;
+      max-width: 1600px;
+      margin: 0 auto;
+      animation: fadeInUp 0.5s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    h1 {
+      text-align: center;
+      color: #04203a;
+      margin-bottom: 10px;
+      font-size: 2.8rem;
+      animation: slideDown 0.6s ease;
+    }
+
+    .close-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
+      color: white;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      z-index: 9999;
+      box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+    }
+
+    .close-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 16px rgba(231, 76, 60, 0.5);
+    }
+
+    .close-btn:active {
+      transform: scale(0.95);
+    }
+
+    .year-selector {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .year-selector button {
+      background: linear-gradient(135deg, #2b66c4, #4f83ff);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      font-size: 1rem;
+      animation: popIn 0.4s ease;
+    }
+
+    @keyframes popIn {
+      0% {
+        transform: scale(0.8);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .year-selector button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(43, 102, 196, 0.3);
+    }
+
+    .year-display {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #2b66c4;
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .year-input {
+      padding: 10px 16px;
+      border: 2px solid #2b66c4;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+      width: 120px;
+    }
+
+    .year-input:focus {
+      outline: none;
+      border-color: #4f83ff;
+      box-shadow: 0 0 10px rgba(79, 131, 255, 0.3);
+    }
+
+    .color-legend {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 25px;
+      flex-wrap: wrap;
+      padding: 15px;
+      background: rgba(43, 102, 196, 0.05);
+      border-radius: 10px;
+      align-items: center;
+    }
+
+    .color-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .color-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 2px solid rgba(0, 0, 0, 0.2);
+    }
+
+    .add-color-btn {
+      background: linear-gradient(135deg, #2b66c4, #4f83ff);
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.05);
+      }
+    }
+
+    .add-color-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(43, 102, 196, 0.3);
+      animation: none;
+    }
+
+    .color-item.custom {
+      position: relative;
+    }
+
+    .remove-color-btn {
+      background: #e74c3c;
+      color: white;
+      border: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: all 0.2s ease;
+    }
+
+    .remove-color-btn:hover {
+      background: #c0392b;
+      transform: scale(1.1);
+    }
+
+    .months-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+      scroll-margin-top: 150px;
+    }
+
+    .month-container {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.85));
+      border: 2px solid rgba(43, 102, 196, 0.2);
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: 0 4px 15px rgba(43, 102, 196, 0.1);
+      animation: fadeInUp 0.5s ease;
+      transition: all 0.3s ease;
+    }
+
+    .month-container:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(43, 102, 196, 0.2);
+    }
+
+    .month-title {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #04203a;
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-weight: 700;
+      color: #2b66c4;
+      font-size: 1.1rem;
+      padding: 14px;
+      background: rgba(43, 102, 196, 0.1);
+      border-radius: 6px;
+    }
+
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+    }
+
+    .day {
+      background: white;
+      border: 2px solid rgba(43, 102, 196, 0.2);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 200px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      animation: scaleIn 0.3s ease;
+    }
+
+    @keyframes scaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.9);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .day:hover {
+      border-color: #2b66c4;
+      box-shadow: 0 6px 16px rgba(43, 102, 196, 0.2);
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .day.other-month {
+      background: rgba(200, 200, 200, 0.08);
+      opacity: 0.4;
+    }
+
+    .day.today {
+      border: 3px solid #ff6b6b;
+      background: linear-gradient(135deg, rgba(255, 107, 107, 0.08), rgba(255, 135, 135, 0.05));
+    }
+
+    .day.free-day {
+      background: linear-gradient(135deg, rgba(52, 152, 219, 0.25), rgba(52, 152, 219, 0.15));
+      border: 2px solid #3498db;
+      border-width: 3px;
+    }
+
+    .day.busy-day {
+      background: #e74c3c;
+      border: 3px solid #c0392b;
+      color: white;
+    }
+
+    .day.busy-day .day-number {
+      color: white;
+    }
+
+    .day.busy-day .festivity-list {
+      color: white;
+    }
+
+    .day.busy-day .day-notes {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .day.busy-day .day-btn {
+      opacity: 0.9;
+    }
+
+    .day.vacation-day {
+      background: linear-gradient(135deg, rgba(243, 156, 18, 0.25), rgba(243, 156, 18, 0.15));
+      border: 2px solid #f39c12;
+      border-width: 3px;
+    }
+
+    .day-number {
+      font-weight: 900;
+      color: #04203a;
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      line-height: 1;
+    }
+
+    .day.other-month .day-number {
+      color: #999;
+    }
+
+    .festivity-list {
+      flex: 1;
+      font-size: 0.85rem;
+      color: #2b66c4;
+      font-weight: 700;
+      margin-bottom: 8px;
+      overflow-y: auto;
+      max-height: 60px;
+      line-height: 1.4;
+    }
+
+    .festivity {
+      white-space: normal;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      margin-bottom: 2px;
+    }
+
+    .day-notes {
+      font-size: 0.8rem;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 8px;
+      max-height: 35px;
+      overflow: hidden;
+      line-height: 1.3;
+      background: rgba(43, 102, 196, 0.08);
+      padding: 5px 8px;
+      border-radius: 4px;
+    }
+
+    .day-buttons {
+      display: flex;
+      gap: 4px;
+      margin-top: auto;
+    }
+
+    .day-btn {
+      flex: 1;
+      padding: 6px;
+      font-size: 0.7rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .btn-note {
+      background: linear-gradient(135deg, #2b66c4, #4f83ff);
+      color: white;
+    }
+
+    .btn-note:hover {
+      background: linear-gradient(135deg, #1f4a99, #3d6fd1);
+      transform: scale(1.05);
+    }
+
+    .btn-menu {
+      background: linear-gradient(135deg, #9b59b6, #c0392b);
+      color: white;
+    }
+
+    .btn-menu:hover {
+      background: linear-gradient(135deg, #7a4797, #a03020);
+      transform: scale(1.05);
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      overflow: auto;
+    }
+
+    .modal.show {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 500px;
+      width: 90%;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #04203a;
+      margin-bottom: 20px;
+    }
+
+    .modal-date {
+      font-size: 1.1rem;
+      color: #2b66c4;
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+
+    .form-group {
+      margin-bottom: 15px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      color: #04203a;
+      margin-bottom: 5px;
+      font-size: 0.95rem;
+    }
+
+    .form-textarea {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid rgba(43, 102, 196, 0.2);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      resize: vertical;
+      min-height: 100px;
+      transition: all 0.3s ease;
+    }
+
+    .form-textarea:focus {
+      outline: none;
+      border-color: #2b66c4;
+      box-shadow: 0 0 10px rgba(43, 102, 196, 0.2);
+    }
+
+    .color-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .color-btn {
+      padding: 12px;
+      border: 3px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+
+    .color-btn.selected {
+      border-color: #04203a;
+      transform: scale(1.1);
+    }
+
+    .color-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .color-btn.no-color {
+      background: rgba(200, 200, 200, 0.3);
+      color: #04203a;
+    }
+
+    .color-btn.free {
+      background: #3498db;
+      color: white;
+    }
+
+    .color-btn.busy {
+      background: #e74c3c;
+      color: white;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .modal-btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .btn-save {
+      background: linear-gradient(135deg, #2b66c4, #4f83ff);
+      color: white;
+    }
+
+    .btn-save:hover {
+      background: linear-gradient(135deg, #1f4a99, #3d6fd1);
+      transform: translateY(-2px);
+    }
+
+    .btn-delete {
+      background: linear-gradient(135deg, #e74c3c, #c0392b);
+      color: white;
+    }
+
+    .btn-delete:hover {
+      background: linear-gradient(135deg, #d63028, #a03020);
+      transform: translateY(-2px);
+    }
+
+    .btn-close {
+      background: rgba(0, 0, 0, 0.1);
+      color: #04203a;
+    }
+
+    .btn-close:hover {
+      background: rgba(0, 0, 0, 0.15);
+    }
+
+    .notes-list {
+      margin-top: 15px;
+      max-height: 150px;
+      overflow-y: auto;
+      background: rgba(43, 102, 196, 0.05);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .note-item {
+      background: white;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-left: 4px solid #2b66c4;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      color: #04203a;
+    }
+
+    .note-item:last-child {
+      margin-bottom: 0;
+    }
+
+    @media (max-width: 1600px) {
+      .months-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 20px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+
+      .day {
+        min-height: 140px;
+        padding: 8px;
+      }
+
+      .day-number {
+        font-size: 1.1rem;
+      }
+
+      .festivity-list {
+        font-size: 0.7rem;
+        max-height: 45px;
+      }
+
+      .day-btn {
+        font-size: 0.6rem;
+        padding: 4px;
+      }
+
+      .modal-content {
+        max-width: 90%;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+    <button class="close-btn" id="closeBtn" title="Cerrar aplicación">✕</button>
+    
+    <div class="container">
+      <h1>📅 Calendario</h1>
+      
+      <div class="year-selector">
+        <button id="prevYearBtn">← Anterior</button>
+        <div class="year-display" id="yearDisplay">2025</div>
+        <input type="number" class="year-input" id="yearInput" min="1900" max="2100" value="2025" />
+        <button id="nextYearBtn">Siguiente →</button>
+      </div>
+
+      <div class="color-legend" id="colorLegend">
+        <div class="color-item">
+          <div class="color-box" style="background: #e74c3c;"></div>
+          <span>Festivo</span>
+        </div>
+        <button class="add-color-btn" id="addColorBtn">➕ Añadir color</button>
+      </div>
+
+      <div class="months-grid" id="monthsGrid"></div>
+    </div>
+
+    <!-- Modal para notas -->
+    <div class="modal" id="notesModal">
+      <div class="modal-content">
+        <div class="modal-title">📝 Notas del Día</div>
+        <div class="modal-date" id="modalDate"></div>
+
+        <div class="form-group">
+          <label class="form-label">Añadir nota:</label>
+          <textarea class="form-textarea" id="noteInput" placeholder="Escribe tu nota aquí..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Marcar día como:</label>
+          <div class="color-options">
+            <button class="color-btn no-color selected" data-color="none">Sin marcar</button>
+            <button class="color-btn busy" data-color="busy-day">Festivo</button>
+          </div>
+        </div>
+
+        <div class="notes-list" id="notesList"></div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn btn-save" id="savNoteBtn">💾 Guardar</button>
+          <button class="modal-btn btn-delete" id="deleteAllBtn">🗑️ Borrar todo</button>
+          <button class="modal-btn btn-close" id="closeModalBtn">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal para color personalizado -->
+    <div class="modal" id="colorModal">
+      <div class="modal-content">
+        <div class="modal-title">🎨 Añadir Color Personalizado</div>
+        
+        <div class="form-group">
+          <label class="form-label">Nombre del color:</label>
+          <input type="text" id="colorNameInput" placeholder="Ej: Reunión, Viaje, etc." style="width: 100%; padding: 10px; border: 2px solid rgba(43, 102, 196, 0.2); border-radius: 8px; font-size: 0.95rem;">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Selecciona el color:</label>
+          <input type="color" id="colorPickerInput" value="#3498db" style="width: 100%; height: 50px; border: none; border-radius: 8px; cursor: pointer;">
+        </div>
+
+        <div class="modal-buttons">
+          <button class="modal-btn btn-save" id="saveColorBtn">💾 Guardar</button>
+          <button class="modal-btn btn-close" id="closeColorModalBtn">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      class EditableCalendar {
+        constructor() {
+          this.festivities = [
+            { name: 'Año Nuevo', icon: '🎊', month: 1, day: 1 },
+            { name: 'Reyes Magos', icon: '👑', month: 1, day: 6 },
+            { name: 'Día de Canarias', icon: '🏝️', month: 5, day: 30 },
+            { name: 'Viernes Santo', icon: '✝️', month: 0, day: 0, easter: true, offset: -2 },
+            { name: 'Domingo de Pascua', icon: '🐰', month: 0, day: 0, easter: true, offset: 0 },
+            { name: 'Día del Trabajo', icon: '👷', month: 5, day: 1 },
+            { name: 'Corpus Christi', icon: '⛪', month: 0, day: 0, easter: true, offset: 60 },
+            { name: 'Romería de San Isidro', icon: '🐴', month: 5, day: 15 },
+            { name: 'Asunción de María', icon: '👼', month: 8, day: 15 },
+            { name: 'Día de Todos los Santos', icon: '👻', month: 11, day: 1 },
+            { name: 'Día de Difuntos', icon: '🕯️', month: 11, day: 2 },
+            { name: 'Virgen de Candelaria', icon: '🕯️', month: 2, day: 2 },
+            { name: 'Navidad', icon: '🎄', month: 12, day: 25 },
+            { name: 'Noche Vieja', icon: '🎆', month: 12, day: 31 }
+          ];
+
+          this.today = new Date();
+          this.currentYear = this.today.getFullYear();
+          this.currentMonth = this.today.getMonth();
+          this.monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+                             'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+          this.dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sab'];
+
+          this.currentDate = null;
+          this.currentColor = 'none';
+          
+          this.dayNotes = this.loadNotes();
+          this.customColors = this.loadCustomColors();
+
+          this.setupEventListeners();
+          this.renderColorLegend();
+          this.render();
+          this.scrollToCurrentMonth();
+        }
+
+        loadNotes() {
+          try {
+            const saved = localStorage.getItem('calendarNotes');
+            return saved ? JSON.parse(saved) : {};
+          } catch (e) {
+            return {};
+          }
+        }
+
+        loadCustomColors() {
+          try {
+            const saved = localStorage.getItem('customColors');
+            return saved ? JSON.parse(saved) : {};
+          } catch (e) {
+            return {};
+          }
+        }
+
+        saveNotes() {
+          try {
+            localStorage.setItem('calendarNotes', JSON.stringify(this.dayNotes));
+          } catch (e) {
+            console.error('Error saving notes:', e);
+          }
+        }
+
+        saveCustomColors() {
+          try {
+            localStorage.setItem('customColors', JSON.stringify(this.customColors));
+          } catch (e) {
+            console.error('Error saving custom colors:', e);
+          }
+        }
+
+        setupEventListeners() {
+          document.getElementById('prevYearBtn').addEventListener('click', () => this.previousYear());
+          document.getElementById('nextYearBtn').addEventListener('click', () => this.nextYear());
+          document.getElementById('yearInput').addEventListener('change', (e) => this.setYear(parseInt(e.target.value)));
+          
+          document.getElementById('savNoteBtn').addEventListener('click', () => this.saveNote());
+          document.getElementById('deleteAllBtn').addEventListener('click', () => this.deleteAllNotes());
+          document.getElementById('closeModalBtn').addEventListener('click', () => this.closeModal());
+
+          // Color customization
+          document.getElementById('addColorBtn').addEventListener('click', () => this.openColorModal());
+          document.getElementById('saveColorBtn').addEventListener('click', () => this.saveCustomColor());
+          document.getElementById('closeColorModalBtn').addEventListener('click', () => this.closeColorModal());
+
+          // Close button
+          document.getElementById('closeBtn').addEventListener('click', () => this.closeApplication());
+
+          document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+              document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+              e.target.classList.add('selected');
+              this.currentColor = e.target.dataset.color;
+            });
+          });
+
+          document.getElementById('notesModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('notesModal')) {
+              this.closeModal();
+            }
+          });
+
+          document.getElementById('colorModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('colorModal')) {
+              this.closeColorModal();
+            }
+          });
+        }
+
+        previousYear() {
+          this.currentYear--;
+          this.updateDisplay();
+        }
+
+        nextYear() {
+          this.currentYear++;
+          this.updateDisplay();
+        }
+
+        setYear(year) {
+          if (year >= 1900 && year <= 2100) {
+            this.currentYear = year;
+            this.updateDisplay();
+          } else {
+            alert('Por favor, ingresa un año entre 1900 y 2100');
+            document.getElementById('yearInput').value = this.currentYear;
+          }
+        }
+
+        calculateEasterDate(year) {
+          const a = year % 19;
+          const b = Math.floor(year / 100);
+          const c = year % 100;
+          const d = Math.floor(b / 4);
+          const e = b % 4;
+          const f = Math.floor((b + 8) / 25);
+          const g = Math.floor((b - f + 1) / 3);
+          const h = (19 * a + b - d - g + 15) % 30;
+          const i = Math.floor(c / 4);
+          const k = c % 4;
+          const l = (32 + 2 * e + 2 * i - h - k) % 7;
+          const m = Math.floor((a + 11 * h + 22 * l) / 451);
+          const month = Math.floor((h + l - 7 * m + 114) / 31);
+          const day = ((h + l - 7 * m + 114) % 31) + 1;
+          return new Date(year, month - 1, day);
+        }
+
+        getFestivityDate(festivity, year) {
+          if (festivity.easter) {
+            const easter = this.calculateEasterDate(year);
+            const date = new Date(easter);
+            date.setDate(date.getDate() + festivity.offset);
+            return date;
+          } else {
+            return new Date(year, festivity.month - 1, festivity.day);
+          }
+        }
+
+        isToday(date) {
+          return date.getFullYear() === this.today.getFullYear() &&
+                 date.getMonth() === this.today.getMonth() &&
+                 date.getDate() === this.today.getDate();
+        }
+
+        getDateKey(date) {
+          return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+        }
+
+        openModal(date) {
+          this.currentDate = date;
+          this.currentColor = 'none';
+          
+          const key = this.getDateKey(date);
+          const dayData = this.dayNotes[key] || { notes: [], color: 'none' };
+
+          document.getElementById('modalDate').textContent = 
+            date.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+          
+          document.getElementById('noteInput').value = '';
+          this.currentColor = dayData.color || 'none';
+
+          // Reset all color buttons
+          document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.classList.remove('selected');
+            if (btn.dataset.color === this.currentColor) {
+              btn.classList.add('selected');
+            }
+          });
+
+          this.renderNotesList(dayData.notes || []);
+          document.getElementById('notesModal').classList.add('show');
+        }
+
+        closeModal() {
+          document.getElementById('notesModal').classList.remove('show');
+          this.currentDate = null;
+        }
+
+        renderNotesList(notes) {
+          const list = document.getElementById('notesList');
+          list.innerHTML = '';
+
+          if (notes.length === 0) {
+            list.innerHTML = '<p style="color: #999; text-align: center; font-size: 0.85rem;">Sin notas</p>';
+            return;
+          }
+
+          notes.forEach((note, index) => {
+            const noteEl = document.createElement('div');
+            noteEl.className = 'note-item';
+            noteEl.innerHTML = `<strong>Nota ${index + 1}:</strong> ${note}`;
+            list.appendChild(noteEl);
+          });
+        }
+
+        saveNote() {
+          if (!this.currentDate) return;
+
+          const key = this.getDateKey(this.currentDate);
+          const noteText = document.getElementById('noteInput').value.trim();
+
+          if (!this.dayNotes[key]) {
+            this.dayNotes[key] = { notes: [], color: 'none' };
+          }
+
+          if (noteText) {
+            this.dayNotes[key].notes.push(noteText);
+          }
+
+          this.dayNotes[key].color = this.currentColor;
+          this.saveNotes();
+
+          this.renderNotesList(this.dayNotes[key].notes);
+          document.getElementById('noteInput').value = '';
+          this.showNotification('Nota guardada correctamente', 'success');
+          this.render();
+        }
+
+        deleteAllNotes() {
+          if (!this.currentDate || !confirm('¿Borrar todas las notas de este día?')) return;
+
+          const key = this.getDateKey(this.currentDate);
+          delete this.dayNotes[key];
+          this.saveNotes();
+
+          this.renderNotesList([]);
+          this.showNotification('Notas eliminadas', 'success');
+          this.render();
+        }
+
+        openColorModal() {
+          document.getElementById('colorNameInput').value = '';
+          document.getElementById('colorPickerInput').value = '#3498db';
+          document.getElementById('colorModal').classList.add('show');
+          document.getElementById('colorNameInput').focus();
+        }
+
+        closeColorModal() {
+          document.getElementById('colorModal').classList.remove('show');
+        }
+
+        saveCustomColor() {
+          const name = document.getElementById('colorNameInput').value.trim();
+          const color = document.getElementById('colorPickerInput').value;
+
+          if (!name) {
+            this.showNotification('Ingresa un nombre para el color', 'error');
+            return;
+          }
+
+          const colorId = `custom-${Date.now()}`;
+          this.customColors[colorId] = { name, color };
+          this.saveCustomColors();
+
+          this.renderColorLegend();
+          this.updateColorOptions();
+          this.closeColorModal();
+          this.showNotification(`Color "${name}" agregado`, 'success');
+        }
+
+        removeCustomColor(colorId) {
+          const colorName = this.customColors[colorId].name;
+          if (confirm(`¿Eliminar el color "${colorName}"?`)) {
+            delete this.customColors[colorId];
+            this.saveCustomColors();
+            this.renderColorLegend();
+            this.updateColorOptions();
+            this.showNotification(`Color "${colorName}" eliminado`, 'success');
+          }
+        }
+
+        showNotification(message, type = 'info') {
+          const notification = document.createElement('div');
+          notification.className = `notification ${type}`;
+          notification.textContent = message;
+          document.body.appendChild(notification);
+
+          setTimeout(() => {
+            notification.remove();
+          }, 3000);
+        }
+
+        renderColorLegend() {
+          const legend = document.getElementById('colorLegend');
+          const addBtn = legend.querySelector('.add-color-btn');
+          
+          // Remove custom colors from legend
+          legend.querySelectorAll('.color-item.custom').forEach(item => item.remove());
+
+          // Add custom colors to legend
+          Object.entries(this.customColors).forEach(([id, {name, color}]) => {
+            const item = document.createElement('div');
+            item.className = 'color-item custom';
+            item.innerHTML = `
+              <div class="color-box" style="background: ${color};"></div>
+              <span>${name}</span>
+              <button class="remove-color-btn" title="Eliminar color">×</button>
+            `;
+            item.querySelector('.remove-color-btn').addEventListener('click', () => this.removeCustomColor(id));
+            legend.insertBefore(item, addBtn);
+          });
+        }
+
+        updateColorOptions() {
+          const colorOptions = document.querySelector('.color-options');
+          if (!colorOptions) return;
+          
+          const customBtns = colorOptions.querySelectorAll('.color-btn.custom');
+          
+          // Remove existing custom color buttons
+          customBtns.forEach(btn => btn.remove());
+
+          // Add custom color buttons
+          Object.entries(this.customColors).forEach(([id, {name, color}]) => {
+            const btn = document.createElement('button');
+            btn.className = 'color-btn custom';
+            btn.dataset.color = id;
+            btn.style.background = color;
+            btn.style.color = this.getContrastColor(color);
+            btn.textContent = name;
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('selected'));
+              btn.classList.add('selected');
+              this.currentColor = id;
+            });
+            colorOptions.appendChild(btn);
+          });
+        }
+
+        getContrastColor(hexColor) {
+          const num = parseInt(hexColor.slice(1), 16);
+          const r = (num >> 16) & 255;
+          const g = (num >> 8) & 255;
+          const b = num & 255;
+          const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+          return brightness > 128 ? '#000000' : '#ffffff';
+        }
+
+        renderMonth(month) {
+          const monthContainer = document.createElement('div');
+          monthContainer.className = 'month-container';
+
+          const title = document.createElement('div');
+          title.className = 'month-title';
+          title.textContent = `${this.monthNames[month]} ${this.currentYear}`;
+          monthContainer.appendChild(title);
+
+          const weekdaysDiv = document.createElement('div');
+          weekdaysDiv.className = 'weekdays';
+          this.dayNames.forEach(day => {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'weekday';
+            dayDiv.textContent = day;
+            weekdaysDiv.appendChild(dayDiv);
+          });
+          monthContainer.appendChild(weekdaysDiv);
+
+          const daysDiv = document.createElement('div');
+          daysDiv.className = 'days';
+
+          const firstDay = new Date(this.currentYear, month, 1).getDay();
+          const daysInMonth = new Date(this.currentYear, month + 1, 0).getDate();
+          const daysInPrevMonth = new Date(this.currentYear, month, 0).getDate();
+
+          for (let i = firstDay - 1; i >= 0; i--) {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'day other-month';
+            dayDiv.innerHTML = `<div class="day-number">${daysInPrevMonth - i}</div>`;
+            daysDiv.appendChild(dayDiv);
+          }
+
+          for (let day = 1; day <= daysInMonth; day++) {
+            const currentDate = new Date(this.currentYear, month, day);
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'day';
+
+            const key = this.getDateKey(currentDate);
+            const dayData = this.dayNotes[key];
+
+            if (this.isToday(currentDate)) {
+              dayDiv.classList.add('today');
+            }
+
+            // Apply colors - mejorado para evitar conflictos
+            if (dayData && dayData.color && dayData.color !== 'none') {
+              if (dayData.color === 'busy-day') {
+                dayDiv.classList.add('busy-day');
+              } else if (this.customColors[dayData.color]) {
+                const {color} = this.customColors[dayData.color];
+                dayDiv.style.background = color;
+                dayDiv.style.border = `3px solid ${color}`;
+                const textColor = this.getContrastColor(color);
+                dayDiv.style.color = textColor;
+              }
+            }
+
+            let html = `<div class="day-number">${day}</div>`;
+            html += '<div class="festivity-list">';
+
+            const festivities = this.festivities
+              .filter(f => {
+                const fDate = this.getFestivityDate(f, this.currentYear);
+                return fDate.getDate() === day && fDate.getMonth() === month;
+              });
+
+            festivities.forEach(fest => {
+              html += `<div class="festivity"><span>${fest.icon}</span> ${fest.name}</div>`;
+            });
+
+            html += '</div>';
+
+            if (dayData && dayData.notes && dayData.notes.length > 0) {
+              html += `<div class="day-notes">📌 ${dayData.notes.length} nota${dayData.notes.length > 1 ? 's' : ''}</div>`;
+            }
+
+            html += `
+              <div class="day-buttons">
+                <button class="day-btn btn-note">📝</button>
+                <button class="day-btn btn-menu">⋮</button>
+              </div>
+            `;
+
+            dayDiv.innerHTML = html;
+
+            // Update text color for custom colors
+            if (dayData && dayData.color && dayData.color !== 'none' && this.customColors[dayData.color]) {
+              const color = this.customColors[dayData.color].color;
+              const textColor = this.getContrastColor(color);
+              dayDiv.querySelectorAll('.day-number, .festivity-list, .day-notes').forEach(el => {
+                el.style.color = textColor;
+              });
+            }
+
+            dayDiv.querySelector('.btn-note').addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.openModal(currentDate);
+            });
+
+            dayDiv.querySelector('.btn-menu').addEventListener('click', (e) => {
+              e.stopPropagation();
+              this.openModal(currentDate);
+            });
+
+            daysDiv.appendChild(dayDiv);
+          }
+
+          const totalCells = daysDiv.children.length;
+          const remainingCells = 42 - totalCells;
+          for (let day = 1; day <= remainingCells; day++) {
+            const dayDiv = document.createElement('div');
+            dayDiv.className = 'day other-month';
+            dayDiv.innerHTML = `<div class="day-number">${day}</div>`;
+            daysDiv.appendChild(dayDiv);
+          }
+
+          monthContainer.appendChild(daysDiv);
+          return monthContainer;
+        }
+
+        render() {
+          const grid = document.getElementById('monthsGrid');
+          grid.innerHTML = '';
+
+          const startMonth = this.currentYear === this.today.getFullYear() ? this.currentMonth : 0;
+
+          for (let month = startMonth; month < 12; month++) {
+            grid.appendChild(this.renderMonth(month));
+          }
+          
+          this.scrollToCurrentMonth();
+        }
+
+        scrollToCurrentMonth() {
+          setTimeout(() => {
+            const monthContainers = document.querySelectorAll('.month-container');
+            if (monthContainers.length > 0) {
+              monthContainers[0].scrollIntoView({ 
+                behavior: 'auto', 
+                block: 'start' 
+              });
+            }
+          }, 50);
+        }
+
+        closeApplication() {
+          // Método 1: Intentar cerrar ventana (funciona en apps de escritorio)
+          try {
+            window.close();
+            return;
+          } catch (e) {
+            // Si falla, continuar con otros métodos
+          }
+
+          // Método 2: Cerrar todas las pestañas del navegador (solo en Chrome/Edge)
+          try {
+            // Forzar cierre enviando comando al navegador
+            if (navigator.userAgent.includes('Chrome') || navigator.userAgent.includes('Edge')) {
+              window.open('', '_self').close();
+              return;
+            }
+          } catch (e) {}
+
+          // Método 3: Redirigir a about:blank y cerrar
+          try {
+            window.location.href = 'about:blank';
+            window.close();
+            return;
+          } catch (e) {}
+
+          // Método 4: Si está en un iframe, intentar salir
+          try {
+            if (window.self !== window.top) {
+              window.top.close();
+              return;
+            }
+          } catch (e) {}
+
+          // Método 5: Si nada funciona, mostrar opciones
+          const userChoice = confirm(
+            '⚠️ No se puede cerrar automáticamente.\n\n' +
+            '✓ Aceptar: Cerrar pestaña manualmente\n' +
+            '✗ Cancelar: Volver al calendario\n\n' +
+            'Usa Ctrl+W (Windows/Linux) o Cmd+W (Mac) para cerrar.'
+          );
+
+          if (userChoice) {
+            // Intentar una última vez
+            window.close();
+            
+            // Si aún así no cierra, ir atrás
+            setTimeout(() => {
+              window.history.back();
+              // En última instancia, ir a blanco
+              setTimeout(() => {
+                window.location.href = 'about:blank';
+              }, 1000);
+            }, 500);
+          }
+        }
+
+        updateDisplay() {
+          document.getElementById('yearDisplay').textContent = this.currentYear;
+          document.getElementById('yearInput').value = this.currentYear;
+          this.render();
+        }
+      }
+
+      // Initialize calendar
+      new EditableCalendar();
+    </script>
+  </body>
+</html>
